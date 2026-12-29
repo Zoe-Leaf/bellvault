@@ -1,0 +1,12 @@
+# Build artifacts & dependencies
+target/
+node_modules/
+**/node_modules/
+packages/sdk/dist/
+apps/web/dist/
+contracts/bellvault/test_snapshots/
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.DS_Store

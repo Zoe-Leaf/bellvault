@@ -1,0 +1,19 @@
+{
+  "name": "bellvault-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:sdk": "npm --prefix packages/sdk run build",
+    "build:web": "npm --prefix apps/web run build",
+    "dev:web": "npm --prefix apps/web run dev",
+    "verify:testnet": "node scripts/verify-testnet.mjs"
+  },
+  "dependencies": {
+    "@bellvault/sdk": "file:packages/sdk",
+    "@noble/hashes": "^1.8.0",
+    "@noble/post-quantum": "^0.5.4",
+    "@stellar/stellar-sdk": "17.4.0",
+    "undici": "^7.0.0"
+  }
+}

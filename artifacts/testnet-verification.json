@@ -1,0 +1,112 @@
+{
+  "generatedAt": "2026-12-29T20:32:42.287Z",
+  "network": "Stellar Testnet (Protocol 30 \"Bell\")",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "contractId": "CAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHA4CN",
+  "contractLabUrl": "https://lab.stellar.org/r/testnet/contracts/CAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHA4CN",
+  "wasmHash": "65aede327d5072fb4e059809529b0530cf0cbb3fde16aecd871e8f4e259305c2",
+  "wasmBytes": 54358,
+  "xlmSacId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "transactions": {
+    "uploadWasm": {
+      "hash": "b5d44f6a4c0e2c16078f900294064e0fd82d0e2eac739c19323010c9e1cbe4dc",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/b5d44f6a4c0e2c16078f900294064e0fd82d0e2eac739c19323010c9e1cbe4dc"
+    },
+    "deployContract": {
+      "hash": "47ef8686d035b4ce83bfbf95080b92eed87ad40688fa84e1aa21661f400af9b8",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/47ef8686d035b4ce83bfbf95080b92eed87ad40688fa84e1aa21661f400af9b8"
+    },
+    "initVault": {
+      "hash": "8af7c8f0c033f78c3bfa88846cea13c10aa9df4f1443e71a70e86352b35641c9",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/8af7c8f0c033f78c3bfa88846cea13c10aa9df4f1443e71a70e86352b35641c9"
+    },
+    "registerSplitRoute": {
+      "hash": "d8f813422fe213d8fe943d7e2ce4b9923d73588973e5a50d83e9a9ccf0fbc016",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/d8f813422fe213d8fe943d7e2ce4b9923d73588973e5a50d83e9a9ccf0fbc016"
+    },
+    "activeMuxedDepositWithSplit": {
+      "hash": "aed3db184f71761c37d5223aadee15f7306ae7cd03d07dcea990725321dfdc07",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/aed3db184f71761c37d5223aadee15f7306ae7cd03d07dcea990725321dfdc07",
+      "wAddress": "WAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHAAAAAAAQAAAD5F7SE"
+    },
+    "passiveSacTransferRegistered": {
+      "hash": "e24939dca53deaa6ef121a95f2e7467c7ea289c2bb09e891083766daf159993c",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/e24939dca53deaa6ef121a95f2e7467c7ea289c2bb09e891083766daf159993c",
+      "wAddress": "WAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHAAAAAAAQAAAD5IOBE"
+    },
+    "passiveSacTransferUnknown": {
+      "hash": "d53e4045910fe5cdcb272115e5b17885b2c1191782776154a895f7cd9dd1c181",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/d53e4045910fe5cdcb272115e5b17885b2c1191782776154a895f7cd9dd1c181",
+      "wAddress": "WAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHAAAAAAEQAABHB6MHO"
+    },
+    "refundQuarantined": {
+      "hash": "d9b5772c2db734e742c3de77f06e1e9c21be24bc489fca4754b832c46dd5028c",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/d9b5772c2db734e742c3de77f06e1e9c21be24bc489fca4754b832c46dd5028c"
+    },
+    "engageEmergencyLockdown": {
+      "hash": "7cc8b5946be47b3baa4f72fbf65d3b1b3cbb8d903f3039072427e3dfb391bea0",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/7cc8b5946be47b3baa4f72fbf65d3b1b3cbb8d903f3039072427e3dfb391bea0"
+    },
+    "rotate65To87": {
+      "hash": "a01f619c0e2d15d5d400cb08a4aa588e23e98e368bafae88b19c5b9218c4a030",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/a01f619c0e2d15d5d400cb08a4aa588e23e98e368bafae88b19c5b9218c4a030"
+    },
+    "liftLockdownPq": {
+      "hash": "b743ed193d408a49658f3fc45efcc9da14acea7a1a3ca0f86879fa570cdc4f46",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/b743ed193d408a49658f3fc45efcc9da14acea7a1a3ca0f86879fa570cdc4f46"
+    }
+  },
+  "benchmarks": [
+    {
+      "scheme": "Ed25519 (Tier-1 Hot)",
+      "pkBytes": 32,
+      "sigBytes": 64,
+      "onChainKeyBytes": 32,
+      "instructions": 1394250,
+      "minResourceFeeStroops": 35581,
+      "xdrBase64Bytes": 1324,
+      "txHash": "881285b28a1fec213dc7aec7ae34302c2bcd336084a5ddfe5c6d3388e876d760",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/881285b28a1fec213dc7aec7ae34302c2bcd336084a5ddfe5c6d3388e876d760"
+    },
+    {
+      "scheme": "ML-DSA-65 (NIST Cat 3)",
+      "pkBytes": 1952,
+      "sigBytes": 3309,
+      "onChainKeyBytes": 32,
+      "instructions": 4441842,
+      "minResourceFeeStroops": 28685,
+      "xdrBase64Bytes": 8248,
+      "txHash": "e3eb6f70bca8a335bff23c67966908cec0645f39c17ef903c4480a8e43ff4517",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/e3eb6f70bca8a335bff23c67966908cec0645f39c17ef903c4480a8e43ff4517"
+    },
+    {
+      "scheme": "ML-DSA-87 (NIST Cat 5)",
+      "pkBytes": 2592,
+      "sigBytes": 4627,
+      "onChainKeyBytes": 32,
+      "instructions": 6204698,
+      "minResourceFeeStroops": 33905,
+      "xdrBase64Bytes": 10856,
+      "txHash": "692d67d8c773f1c45691b4b5ba5d83e474f6f15233e6dea2c99ad6dd48874cb7",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/692d67d8c773f1c45691b4b5ba5d83e474f6f15233e6dea2c99ad6dd48874cb7"
+    },
+    {
+      "scheme": "ML-DSA-44 (NIST Cat 2)",
+      "pkBytes": 1312,
+      "sigBytes": 2420,
+      "onChainKeyBytes": 32,
+      "instructions": 3346019,
+      "minResourceFeeStroops": 24683,
+      "xdrBase64Bytes": 6204,
+      "txHash": "3502d09cc9bdc0b7f0ad2984a98e0e1de7dcb1c9a50f20678e63602ae5201564",
+      "labUrl": "https://lab.stellar.org/r/testnet/transactions/3502d09cc9bdc0b7f0ad2984a98e0e1de7dcb1c9a50f20678e63602ae5201564"
+    }
+  ],
+  "finalAccountingSnapshot": {
+    "actualSacBalance": "1000000",
+    "totalAccounted": "1000000",
+    "unreconciledSurplus": "0",
+    "unallocatedTotal": "0",
+    "totalSwept": "4000000"
+  }
+}
