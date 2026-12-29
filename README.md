@@ -1,6 +1,12 @@
 # BellVault
 
+[![CI](https://github.com/Zoe-Leaf/bellvault/actions/workflows/ci.yml/badge.svg)](https://github.com/Zoe-Leaf/bellvault/actions/workflows/ci.yml)
+[![Live Testnet Demo](https://img.shields.io/badge/Live%20Testnet%20Console-GitHub%20Pages-0284c7)](https://zoe-leaf.github.io/bellvault/)
+[![Protocol 30 Bell](https://img.shields.io/badge/Stellar-Protocol%2030%20%22Bell%22-34d399)](https://lab.stellar.org/r/testnet/contracts/CAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHA4CN)
+
 **Protocol 30 "Bell" Single-Contract Institutional Deposit Router (CAP-0084) & Hash-Committed Post-Quantum Treasury Vault (CAP-0087)**
+
+> **Live Testnet Interactive Console (Zero Wallet / Zero Setup Required):** https://zoe-leaf.github.io/bellvault/
 
 BellVault solves the two operational bottlenecks facing exchanges, stablecoin payment processors, and institutional custodians building on Stellar Soroban:
 
