@@ -55,12 +55,22 @@ export interface TxExecutionReceipt<T = unknown> {
   labUrl: string;
 }
 
+// Stellar Lab encodes its network selection and form fields using JSURL-style escapes.
+function labNetwork(network: 'testnet' | 'mainnet') {
+  const test = network === 'testnet';
+  const suffix = test ? '-testnet' : '';
+  const passphrase = encodeURIComponent(test ? Networks.TESTNET : Networks.PUBLIC).replace('%3B', '/;');
+  return `network$id=${network}&label=${test ? 'Testnet' : 'Mainnet'}` +
+    `&horizonUrl=https:////horizon${suffix}.stellar.org&rpcUrl=https:////soroban${suffix}.stellar.org` +
+    `&passphrase=${passphrase};`;
+}
+
 export function buildStellarLabTxUrl(txHash: string, network: 'testnet' | 'mainnet' = 'testnet'): string {
-  return `https://lab.stellar.org/r/${network}/transactions/${txHash}`;
+  return `https://lab.stellar.org/endpoints/horizon/transactions/single?$=${labNetwork(network)}&endpoints$params$transaction=${encodeURIComponent(txHash)};;`;
 }
 
 export function buildStellarLabContractUrl(contractId: string, network: 'testnet' | 'mainnet' = 'testnet'): string {
-  return `https://lab.stellar.org/r/${network}/contracts/${contractId}`;
+  return `https://lab.stellar.org/smart-contracts/contract-explorer?$=${labNetwork(network)}&smartContracts$explorer$contractId=${encodeURIComponent(contractId)};;`;
 }
 
 function extractSimResources(sim: rpc.Api.SimulateTransactionSuccessResponse): {
@@ -118,7 +128,7 @@ export class BellVaultClient {
     contractId: string;
     networkPassphrase?: string;
   }) {
-    this.server = new rpc.Server(params.rpcUrl ?? 'https://soroban-testnet.stellar.org');
+    this.server = new rpc.Server(params.rpcUrl ?? 'https://soroban-testnet.stellar.org', {timeout: 30_000});
     this.contractId = params.contractId;
     this.networkPassphrase = params.networkPassphrase ?? Networks.TESTNET;
     this.networkName = this.networkPassphrase === Networks.PUBLIC ? 'mainnet' : 'testnet';
@@ -184,10 +194,12 @@ export class BellVaultClient {
       throw new Error(`sendTransaction rejected (${method}): ${JSON.stringify(sent.errorResult)}`);
     }
 
-    let polled = await this.server.getTransaction(sent.hash);
-    while (polled.status === 'NOT_FOUND') {
-      await new Promise((r) => setTimeout(r, 1500));
-      polled = await this.server.getTransaction(sent.hash);
+    if (sent.status === 'TRY_AGAIN_LATER') {
+      throw new Error('RPC is busy. Check the transaction before retrying: ' + sent.hash);
+    }
+    const polled = await this.server.pollTransaction(sent.hash, { attempts: 40 });
+    if (polled.status === 'NOT_FOUND') {
+      throw new Error('Confirmation timed out. Check the transaction before retrying: ' + sent.hash);
     }
     if (polled.status !== 'SUCCESS') {
       throw new Error(`Transaction failed (${polled.status}) for ${method}: ${sent.hash}`);

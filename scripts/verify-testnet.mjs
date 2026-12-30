@@ -68,11 +68,7 @@ async function deployContract(deployer) {
     if (sent.status === 'ERROR') {
       throw new Error(`sendTransaction error (${label}): ${JSON.stringify(sent.errorResult)}`);
     }
-    let polled = await server.getTransaction(sent.hash);
-    while (polled.status === 'NOT_FOUND') {
-      await new Promise((r) => setTimeout(r, 1500));
-      polled = await server.getTransaction(sent.hash);
-    }
+    const polled = await server.pollTransaction(sent.hash, { attempts: 40 });
     if (polled.status !== 'SUCCESS') {
       throw new Error(`Tx failed (${polled.status}) (${label}): ${sent.hash}`);
     }
@@ -262,16 +258,27 @@ async function main() {
     startLedger: Math.min(passiveOk.ledger, passiveUnknown.ledger),
   });
   console.log(`  Reconciler scanned ${observed.length} live SAC transfer event(s) targeting vault:`);
+  const reconciliations = {};
   for (const dep of observed) {
+    if (![passiveOk.hash, passiveUnknown.hash].includes(dep.txHash)) continue;
     const rec = await client.reconcilePassiveDeposit(admin, {
       asset: xlmSac,
       muxedId: dep.muxedId,
       amount: dep.amount,
       txRef: dep.txRef,
     });
+    const name = dep.txHash === passiveOk.hash ? 'reconcileRegistered' : 'quarantineUnknown';
+    if (rec.retval !== (name === 'quarantineUnknown')) {
+      throw new Error('Unexpected reconciliation outcome for ' + name);
+    }
+    reconciliations[name] = {hash: rec.hash, labUrl: rec.labUrl};
     console.log(
       `    Reconciled muxed_id=${dep.muxedId} (merchant=${dep.merchantId}, seq=${dep.invoiceSeq}) amount=${dep.amount} quarantined=${rec.retval} tx=${rec.hash}`,
     );
+  }
+
+  if (!reconciliations.reconcileRegistered || !reconciliations.quarantineUnknown) {
+    throw new Error('Missing one or both transfer events. Check testnet RPC indexing.');
   }
 
   // Refund quarantined deposit from unknown W... back to customer
@@ -521,6 +528,7 @@ async function main() {
       activeMuxedDepositWithSplit: { hash: activeDep.hash, labUrl: activeDep.labUrl, wAddress: wRoute1 },
       passiveSacTransferRegistered: { hash: passiveOk.hash, labUrl: passiveOk.labUrl, wAddress: wRoute2 },
       passiveSacTransferUnknown: { hash: passiveUnknown.hash, labUrl: passiveUnknown.labUrl, wAddress: wUnknown },
+      ...reconciliations,
       refundQuarantined: { hash: refundRes.hash, labUrl: refundRes.labUrl },
       engageEmergencyLockdown: { hash: lockdownTx.hash, labUrl: lockdownTx.labUrl },
       rotate65To87: { hash: rot87Tx.hash, labUrl: rot87Tx.labUrl },

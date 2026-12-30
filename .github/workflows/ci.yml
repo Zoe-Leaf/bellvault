@@ -52,4 +52,5 @@ jobs:
       - name: Install and build @bellvault/web
         run: |
           npm --prefix apps/web ci
+          node --experimental-strip-types --test apps/web/test/amounts.test.mjs
           npm --prefix apps/web run build

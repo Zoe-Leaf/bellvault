@@ -1,5 +1,5 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import { rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { unpackRouteId } from './muxed.js';
 
 export interface ObservedPassiveDeposit {
@@ -48,13 +48,15 @@ export async function scanPassiveMuxedDeposits(params: {
   limit?: number;
 }): Promise<ObservedPassiveDeposit[]> {
   const transferTopic = xdr.ScVal.scvSymbol('transfer').toXDR('base64');
+  // Filter at the RPC so unrelated XLM transfers can't fill the first page.
+  const destination = Address.fromString(params.vaultContractId).toScVal().toXDR('base64');
   const res = await params.server.getEvents({
     startLedger: params.startLedger,
     filters: [
       {
         type: 'contract',
         contractIds: [params.sacContractId],
-        topics: [[transferTopic, '*', '*', '*']],
+        topics: [[transferTopic, '*', destination, '*']],
       },
     ],
     limit: params.limit ?? 100,
@@ -116,7 +118,7 @@ export async function inspectStellarAssetFlags(params: {
 }): Promise<AssetRiskFlags> {
   const baseUrl = (params.horizonUrl ?? 'https://horizon-testnet.stellar.org').replace(/\/$/, '');
   const url = `${baseUrl}/assets?asset_code=${encodeURIComponent(params.assetCode)}&asset_issuer=${encodeURIComponent(params.assetIssuer)}&limit=1`;
-  const resp = await fetch(url);
+  const resp = await fetch(url, {signal: AbortSignal.timeout(20_000)});
   if (!resp.ok) {
     throw new Error(`Horizon asset lookup failed (${resp.status})`);
   }

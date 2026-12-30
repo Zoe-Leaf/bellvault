@@ -10,9 +10,12 @@
   },
   "dependencies": {
     "@bellvault/sdk": "file:../../packages/sdk",
+    "@fontsource-variable/geist": "^6.0.2",
+    "@fontsource-variable/geist-mono": "^6.0.2",
     "@noble/hashes": "^1.8.0",
     "@noble/post-quantum": "^0.5.4",
     "@stellar/stellar-sdk": "17.4.0",
+    "lucide-react": "^1.97.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
