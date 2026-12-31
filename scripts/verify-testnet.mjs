@@ -229,7 +229,7 @@ async function main() {
   console.log(`\n--- CAP-0084 Passive Path (Direct SAC transfer -> W... -> getEvents Reconciler) ---`);
   console.log(`  Route #1002 W... Address: ${wRoute2}`);
   console.log(`  Unknown #9999 W... Addr : ${wUnknown}`);
-  await client.registerRoute(admin, {
+  const reg2 = await client.registerRoute(admin, {
     muxedId: route2Id,
     asset: xlmSac,
     expectedAmount: 0n,
@@ -440,7 +440,7 @@ async function main() {
     newScheme: 'MlDsa44',
     newPubkeyHash: pq44.publicKeyHash,
   });
-  await client.rotatePqKeyPq(admin, {
+  const rot44Tx = await client.rotatePqKeyPq(admin, {
     newScheme: 'MlDsa44',
     newPubkeyHash: pq44.publicKeyHash,
     proof: signPqProof({ keypair: pq87, digest: dRot44, context: PQ_CONTEXT.ROTATE_PQ, deadline: dl }),
@@ -526,12 +526,14 @@ async function main() {
       initVault: { hash: initReceipt.hash, labUrl: initReceipt.labUrl },
       registerSplitRoute: { hash: reg1.hash, labUrl: reg1.labUrl },
       activeMuxedDepositWithSplit: { hash: activeDep.hash, labUrl: activeDep.labUrl, wAddress: wRoute1 },
+      registerDepositRoute: { hash: reg2.hash, labUrl: reg2.labUrl },
       passiveSacTransferRegistered: { hash: passiveOk.hash, labUrl: passiveOk.labUrl, wAddress: wRoute2 },
       passiveSacTransferUnknown: { hash: passiveUnknown.hash, labUrl: passiveUnknown.labUrl, wAddress: wUnknown },
       ...reconciliations,
       refundQuarantined: { hash: refundRes.hash, labUrl: refundRes.labUrl },
       engageEmergencyLockdown: { hash: lockdownTx.hash, labUrl: lockdownTx.labUrl },
       rotate65To87: { hash: rot87Tx.hash, labUrl: rot87Tx.labUrl },
+      rotate87To44: { hash: rot44Tx.hash, labUrl: rot44Tx.labUrl },
       liftLockdownPq: { hash: unlockTx.hash, labUrl: unlockTx.labUrl },
     },
     benchmarks,

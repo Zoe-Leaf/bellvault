@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildStellarLabContractUrl, buildStellarLabTxUrl, decodeMuxedDepositAddress} from '@bellvault/sdk';
 import {invoice, parseId, parseXlm, splitInvoice, xlm} from '../src/amounts.ts';
+import {buildReconciliationCsv, buildSettlementSummary, getSettlementEntries} from '../src/settlement.ts';
 
-test('every recorded receipt has a unique hash and a matching Lab link', () => {
-  const report = JSON.parse(readFileSync(new URL('../../../artifacts/testnet-verification.json', import.meta.url)));
+const report = JSON.parse(readFileSync(new URL('../../../artifacts/testnet-verification.json', import.meta.url)));
+
+test('all 19 recorded receipts have unique hashes and matching Lab links', () => {
   assert.equal(report.contractLabUrl, buildStellarLabContractUrl(report.contractId));
   assert.match(report.contractLabUrl, /smart-contracts\/contract-explorer\?/);
   const hashes = new Set();
@@ -18,7 +20,33 @@ test('every recorded receipt has a unique hash and a matching Lab link', () => {
     assert.match(row.labUrl, /endpoints\/horizon\/transactions\/single\?/);
     if (row.wAddress) assert.equal(decodeMuxedDepositAddress(row.wAddress).contractId, report.contractId);
   }
+  assert.equal(hashes.size, 19);
+  assert.ok(report.transactions.registerDepositRoute && report.transactions.rotate87To44);
   assert.ok(report.transactions.reconcileRegistered && report.transactions.quarantineUnknown);
+});
+
+test('chronological settlement ledger, CSV export, and summary reconcile all 19 TXs', () => {
+  const entries = getSettlementEntries(report);
+  assert.equal(entries.length, 19);
+  assert.equal(entries[0].ledger, 6510521);
+  assert.equal(entries[entries.length - 1].ledger, 6510540);
+  assert.equal(entries[entries.length - 1].runningNetStroops, report.finalAccountingSnapshot.actualSacBalance);
+
+  const uniqueHashes = new Set(entries.map(e => e.hash));
+  assert.equal(uniqueHashes.size, 19);
+
+  const csv = buildReconciliationCsv(report);
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 20, 'CSV should have 1 header + 19 transaction rows');
+  assert.match(lines[0], /^seq,utc_timestamp,ledger,phase,action,vault_delta_xlm,running_net_xlm/);
+  assert.ok(csv.includes(report.transactions.registerDepositRoute.hash));
+  assert.ok(csv.includes(report.transactions.rotate87To44.hash));
+
+  const summary = buildSettlementSummary(report);
+  assert.ok(summary.includes(report.contractId));
+  assert.ok(summary.includes('19 confirmed TXs'));
+  assert.ok(summary.includes('0.1 XLM held'));
+  assert.ok(summary.includes('npm run verify:receipts'));
 });
 
 test('XLM inputs are exact and never silently fall back to a default', () => {

@@ -29,6 +29,10 @@
       "labUrl": "https://lab.stellar.org/endpoints/horizon/transactions/single?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&endpoints$params$transaction=aed3db184f71761c37d5223aadee15f7306ae7cd03d07dcea990725321dfdc07;;",
       "wAddress": "WAKQXG54MFPK3O7MMXVLO6Z4NSQQS6OSQXRMBX3JQKE4DYRPU5NHAAAAAAAQAAAD5F7SE"
     },
+    "registerDepositRoute": {
+      "hash": "11aa4cb2650a9ddb425df3c87976605690c3b968801c92ce47d1cd68850853c9",
+      "labUrl": "https://lab.stellar.org/endpoints/horizon/transactions/single?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&endpoints$params$transaction=11aa4cb2650a9ddb425df3c87976605690c3b968801c92ce47d1cd68850853c9;;"
+    },
     "passiveSacTransferRegistered": {
       "hash": "e24939dca53deaa6ef121a95f2e7467c7ea289c2bb09e891083766daf159993c",
       "labUrl": "https://lab.stellar.org/endpoints/horizon/transactions/single?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&endpoints$params$transaction=e24939dca53deaa6ef121a95f2e7467c7ea289c2bb09e891083766daf159993c;;",
@@ -58,6 +62,10 @@
     "rotate65To87": {
       "hash": "a01f619c0e2d15d5d400cb08a4aa588e23e98e368bafae88b19c5b9218c4a030",
       "labUrl": "https://lab.stellar.org/endpoints/horizon/transactions/single?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&endpoints$params$transaction=a01f619c0e2d15d5d400cb08a4aa588e23e98e368bafae88b19c5b9218c4a030;;"
+    },
+    "rotate87To44": {
+      "hash": "40ef2b8b9a67f32e2a88e002e1a9dcbad8adba29f7db97300608f776113d30b4",
+      "labUrl": "https://lab.stellar.org/endpoints/horizon/transactions/single?$=network$id=testnet&label=Testnet&horizonUrl=https:////horizon-testnet.stellar.org&rpcUrl=https:////soroban-testnet.stellar.org&passphrase=Test%20SDF%20Network%20/;%20September%202015;&endpoints$params$transaction=40ef2b8b9a67f32e2a88e002e1a9dcbad8adba29f7db97300608f776113d30b4;;"
     },
     "liftLockdownPq": {
       "hash": "b743ed193d408a49658f3fc45efcc9da14acea7a1a3ca0f86879fa570cdc4f46",

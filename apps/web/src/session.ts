@@ -3,15 +3,17 @@ import {
 } from '@stellar/stellar-sdk';
 import {
   BellVaultClient, type PqScheme,
-  generatePqKeypair, hexToBytes,
+  encodeMuxedDepositAddress, generatePqKeypair, hexToBytes, packRouteId,
 } from '@bellvault/sdk';
 import { VERIFIED_PROOF } from './verifiedProof';
 import { transactionUrl } from './ui';
-import { fmtXlm, shortAddr } from './amounts';
+import { fmtXlm, invoice, shortAddr } from './amounts';
 
 export type Session = Awaited<ReturnType<typeof deployVault>>;
+export type ActivityStatus = 'confirmed' | 'sim_rejected' | 'network_error' | 'sim_unexpected' | 'info';
+
 export interface LogEntry {
-  kind: 'ok' | 'err' | 'info';
+  status: ActivityStatus;
   title: string;
   detail: string;
   txUrl?: string;
@@ -20,10 +22,13 @@ export interface LogEntry {
 
 const options = { fee: '100000', networkPassphrase: Networks.TESTNET };
 const rpcUrl = 'https://soroban-testnet.stellar.org';
+export const SPLIT_INVOICE_ID = packRouteId(1, 1001);
 
 export async function deployVault(
-  scheme: PqScheme, cap: bigint,
+  scheme: PqScheme,
+  cap: bigint,
   report: (title: string, detail: string, url?: string) => void,
+  stageTotal = 3,
 ) {
   const server = new rpc.Server(rpcUrl, {timeout: 30_000});
   const admin = Keypair.random();
@@ -35,10 +40,16 @@ export async function deployVault(
   async function submit(tx: ReturnType<TransactionBuilder['build']>) {
     tx.sign(admin);
     const sent = await server.sendTransaction(tx);
-    if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') {
-      throw new Error('Submission failed (' + sent.status + '). Check Stellar Testnet and retry.');
+    if (sent.status === 'ERROR') {
+      throw new Error('Submission rejected by RPC. Check Stellar Testnet and retry.');
+    }
+    if (sent.status === 'TRY_AGAIN_LATER') {
+      throw new Error('RPC is busy. Check the transaction before retrying: ' + sent.hash);
     }
     const receipt = await server.pollTransaction(sent.hash, {attempts: 40});
+    if (receipt.status === 'NOT_FOUND') {
+      throw new Error('Confirmation timed out. Check the transaction before retrying: ' + sent.hash);
+    }
     if (receipt.status !== 'SUCCESS') {
       throw new Error('Transaction unconfirmed (' + receipt.status + '): ' + sent.hash);
     }
@@ -46,7 +57,7 @@ export async function deployVault(
   }
 
   // A single faucet request funds all participants, including distinct split recipients.
-  report('Funding test accounts', 'Requesting test XLM from Friendbot.');
+  report(`Step 1/${stageTotal} · Funding test accounts`, 'Requesting test XLM from Friendbot.');
   const account = await server.requestAirdrop(admin.publicKey());
   const funding = new TransactionBuilder(account, options);
   for (const destination of [customer.publicKey(), treasury, ...recipients]) {
@@ -63,7 +74,7 @@ export async function deployVault(
     return submit(rpc.assembleTransaction(tx, sim).build());
   }
 
-  report('Deploying contract', 'Creating an isolated BellVault instance.');
+  report(`Step 2/${stageTotal} · Deploying contract`, 'Creating an isolated BellVault instance on Testnet.');
   const wasmHash = hexToBytes(VERIFIED_PROOF.wasmHash);
   const code = await server.getLedgerEntries(
     // Restore the demo after a testnet reset by uploading the matching bundled artifact.
@@ -88,6 +99,7 @@ export async function deployVault(
   const contractId = String(scValToNative(deployed.returnValue));
   report('Contract deployed', contractId, transactionUrl(deployed.txHash));
 
+  report(`Step 3/${stageTotal} · Initializing vault`, 'Storing 32 B ML-DSA pubkey hash and hot-key cap.');
   const client = new BellVaultClient({rpcUrl, contractId});
   const xlmSac = client.nativeXlmSacId();
   const init = await client.init(admin, {
@@ -96,4 +108,39 @@ export async function deployVault(
   });
   report('Vault initialized', shortAddr(contractId) + ' · Daily hot-key limit ' + fmtXlm(cap), transactionUrl(init.hash));
   return {contractId, client, admin, customer, treasury, pqKey, xlmSac, recipients, startLedger: init.ledger};
+}
+
+export async function deployAndRunCheckout1001(
+  scheme: PqScheme,
+  cap: bigint,
+  report: (title: string, detail: string, url?: string) => void,
+) {
+  const session = await deployVault(scheme, cap, report, 5);
+
+  report('Step 4/5 · Registering invoice #1001', 'Configuring 96.5% / 2.5% / 1% exact auto-split route.');
+  const reg = await session.client.registerRoute(session.admin, {
+    muxedId: SPLIT_INVOICE_ID,
+    asset: session.xlmSac,
+    expectedAmount: invoice.amount,
+    expiresAt: 0n,
+    autoSplit: true,
+    splits: session.recipients.map((recipient, index) => ({ recipient, bps: invoice.bps[index] })),
+  });
+  report('Split invoice #1001 registered', 'Merchant 1 · Invoice #1001 (0.1000003 XLM due)', transactionUrl(reg.hash));
+
+  report('Step 5/5 · Executing #1001 three-way split', 'Customer offers 0.15 XLM; contract collects only 0.1000003 XLM.');
+  const settled = await session.client.depositMuxed(session.customer, {
+    toMuxedWAddress: encodeMuxedDepositAddress(session.contractId, SPLIT_INVOICE_ID),
+    asset: session.xlmSac,
+    amount: invoice.offered,
+  });
+  const [accepted, unpulled] = settled.retval;
+  const splitUrl = transactionUrl(settled.hash);
+  report(
+    'Invoice #1001 settled on-chain',
+    `${fmtXlm(accepted)} split across 3 recipients · ${fmtXlm(unpulled)} left untouched`,
+    splitUrl,
+  );
+
+  return { session, splitUrl };
 }

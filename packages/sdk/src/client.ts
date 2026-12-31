@@ -55,6 +55,51 @@ export interface TxExecutionReceipt<T = unknown> {
   labUrl: string;
 }
 
+export type SimulationOnlyResult =
+  | {
+      status: 'rejected';
+      decodedError: string;
+      rawError: string;
+      matchedExpected: boolean;
+      expectedPattern?: string;
+    }
+  | {
+      status: 'unexpected_pass';
+      instructions: number | null;
+      minResourceFee: string;
+      note: string;
+    }
+  | {
+      status: 'network_error';
+      message: string;
+    };
+
+export function classifySimulationOutcome(
+  sim: rpc.Api.SimulateTransactionResponse,
+  expectedErrorSubstring?: string,
+): SimulationOnlyResult {
+  if (rpc.Api.isSimulationError(sim)) {
+    const decodedError = decodeContractError(sim.error);
+    const matchedExpected = expectedErrorSubstring
+      ? decodedError.includes(expectedErrorSubstring) || sim.error.includes(expectedErrorSubstring)
+      : true;
+    return {
+      status: 'rejected',
+      decodedError,
+      rawError: sim.error,
+      matchedExpected,
+      expectedPattern: expectedErrorSubstring,
+    };
+  }
+  const resources = extractSimResources(sim);
+  return {
+    status: 'unexpected_pass',
+    instructions: resources.instructions,
+    minResourceFee: sim.minResourceFee,
+    note: 'RPC simulation succeeded — transaction was NOT signed or submitted.',
+  };
+}
+
 // Stellar Lab encodes its network selection and form fields using JSURL-style escapes.
 function labNetwork(network: 'testnet' | 'mainnet') {
   const test = network === 'testnet';
@@ -161,6 +206,84 @@ export class BellVaultClient {
       return undefined as T;
     }
     return scValToNative(sim.result.retval) as T;
+  }
+
+  /**
+   * Pure simulation-only path for authorization and negative-path checks.
+   * Never signs, never submits, and never mutates on-chain vault state even if
+   * a check unexpectedly passes RPC simulation.
+   */
+  public async simulateOnly(
+    sourcePublicKey: string,
+    method: string,
+    args: xdr.ScVal[],
+    expectedErrorSubstring?: string,
+  ): Promise<SimulationOnlyResult> {
+    try {
+      const account = await this.server.getAccount(sourcePublicKey);
+      const tx = new TransactionBuilder(account, {
+        fee: '100000',
+        networkPassphrase: this.networkPassphrase,
+      })
+        .addOperation(this.contract.call(method, ...args))
+        .setTimeout(30)
+        .build();
+      const sim = await this.server.simulateTransaction(tx);
+      return classifySimulationOutcome(sim, expectedErrorSubstring);
+    } catch (err) {
+      return {
+        status: 'network_error',
+        message: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  public simulateOperationalSweep(
+    sourcePublicKey: string,
+    params: {
+      asset: string;
+      recipient: string;
+      muxedId: bigint;
+      amount: bigint;
+    },
+    expectedErrorSubstring?: string,
+  ): Promise<SimulationOnlyResult> {
+    return this.simulateOnly(
+      sourcePublicKey,
+      'sweep_operational',
+      [
+        Address.fromString(params.asset).toScVal(),
+        Address.fromString(params.recipient).toScVal(),
+        xdr.ScVal.scvU64(xdr.Uint64.fromString(params.muxedId.toString())),
+        nativeToScVal(params.amount, { type: 'i128' }),
+      ],
+      expectedErrorSubstring,
+    );
+  }
+
+  public simulatePostQuantumSweep(
+    sourcePublicKey: string,
+    params: {
+      asset: string;
+      recipient: string;
+      muxedId: bigint;
+      amount: bigint;
+      proof: PqProof;
+    },
+    expectedErrorSubstring?: string,
+  ): Promise<SimulationOnlyResult> {
+    return this.simulateOnly(
+      sourcePublicKey,
+      'sweep_post_quantum',
+      [
+        Address.fromString(params.asset).toScVal(),
+        Address.fromString(params.recipient).toScVal(),
+        xdr.ScVal.scvU64(xdr.Uint64.fromString(params.muxedId.toString())),
+        nativeToScVal(params.amount, { type: 'i128' }),
+        pqProofToScVal(params.proof),
+      ],
+      expectedErrorSubstring,
+    );
   }
 
   public async invokeWrite<T = unknown>(

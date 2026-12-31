@@ -7,6 +7,7 @@
     "build:sdk": "npm --prefix packages/sdk run build",
     "build:web": "npm --prefix apps/web run build",
     "dev:web": "npm --prefix apps/web run dev",
+    "verify:receipts": "node scripts/verify-receipts.mjs",
     "verify:testnet": "node scripts/verify-testnet.mjs"
   },
   "dependencies": {

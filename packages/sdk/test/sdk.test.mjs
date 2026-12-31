@@ -5,6 +5,7 @@ import {
   PQ_CONTEXT,
   PQ_SCHEME_META,
   bytesToHex,
+  classifySimulationOutcome,
   computeSweepDigest,
   decodeContractError,
   decodeMuxedDepositAddress,
@@ -105,4 +106,28 @@ test('Error decoder maps VaultError codes and Protocol 30 crypto traps', () => {
   assert.equal(decodeContractError('HostError: Error(Contract, #18)'), 'VaultError::QuantumLockdownActive (#18)');
   assert.equal(decodeContractError('HostError: Error(Contract, #22)'), 'VaultError::PqPublicKeyMismatch (#22)');
   assert.match(decodeContractError('HostError: Error(Crypto, InvalidInput)'), /ML-DSA signature/);
+});
+
+test('Simulation-only classifier separates contract rejections from unexpected passes', () => {
+  const rejected = classifySimulationOutcome(
+    { id: '1', latestLedger: 1, error: 'HostError: Error(Contract, #17)' },
+    'ExceedsDailyLimit',
+  );
+  assert.equal(rejected.status, 'rejected');
+  assert.equal(rejected.matchedExpected, true);
+  assert.equal(rejected.decodedError, 'VaultError::ExceedsDailyLimit (#17)');
+
+  const wrongCode = classifySimulationOutcome(
+    { id: '2', latestLedger: 1, error: 'HostError: Error(Contract, #5)' },
+    'ExceedsDailyLimit',
+  );
+  assert.equal(wrongCode.status, 'rejected');
+  assert.equal(wrongCode.matchedExpected, false);
+
+  const unexpectedPass = classifySimulationOutcome(
+    { id: '3', latestLedger: 1, minResourceFee: '25000', results: [], events: [], transactionData: undefined },
+    'ExceedsDailyLimit',
+  );
+  assert.equal(unexpectedPass.status, 'unexpected_pass');
+  assert.match(unexpectedPass.note, /NOT signed or submitted/);
 });
