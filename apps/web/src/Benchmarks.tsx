@@ -114,9 +114,9 @@ export function Benchmarks() {
         : 'CPU budgets and minimum resource fees come from RPC simulation. The first sweep (Ed25519) initialized TotalSwept storage, adding one-time fee overhead. Outer Stellar transactions use Ed25519 while the Soroban contract verifies ML-DSA proofs on-chain.'}</p>
     </section>
 
-    <section className="panel block">
+    <section className="panel block" id="receipts" aria-labelledby="settlement-heading">
       <div className="panel-head">
-        <h2><History />19-TX settlement report</h2>
+        <h2 id="settlement-heading" tabIndex={-1}><History />Settlement report · 19 transactions</h2>
         <div className="row">
           <button className="btn" onClick={downloadCsv}><Download />Export reconciliation CSV</button>
           <button className="btn" onClick={copySummary}>

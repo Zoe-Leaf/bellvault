@@ -3,11 +3,13 @@ import {
   ArrowRight, ArrowUpRight, Box, CheckCircle2,
   History, Layers3, LockKeyhole, Network, RotateCw, ShieldCheck, Store, Users,
   Wallet, Landmark, ShieldAlert, ListChecks, type LucideIcon,
+  ReceiptText, Shield, Lock, KeyRound, UserRoundX, Gauge, Circle, CircleCheck, MousePointerClick,
 } from 'lucide-react';
 import { VERIFIED_PROOF as proof } from './verifiedProof';
 import { fmtXlm, invoice, shortAddr, splitInvoice, xlm } from './amounts';
 import { CopyAddress, LabLink, transactionUrl } from './ui';
 import { VaultGraphic } from './VaultGraphic';
+import { PolicyGraphic } from './PolicyGraphic';
 
 const tx = proof.transactions;
 const shares = splitInvoice(invoice.amount);
@@ -15,7 +17,7 @@ const sample = proof.benchmarks.find(row => row.scheme.startsWith('ML-DSA-65'))!
 
 const flows = [
   {
-    label: 'Auto-split', source: 'Customer', amount: invoice.offered, invoice: 'Invoice #1001',
+    label: 'Auto-split', source: 'Customer paid', amount: invoice.amount, invoice: 'Invoice #1001',
     evidence: tx.activeMuxedDepositWithSplit, icon: ShieldCheck,
     note: `Only ${fmtXlm(invoice.amount)} collected. ${fmtXlm(invoice.offered - invoice.amount)} stayed with the customer.`,
     outputs: [
@@ -41,43 +43,41 @@ const flows = [
 const threatScenarios = [
   {
     id: 'whitelist',
-    label: 'Drain to attacker',
+    label: 'Unlisted recipient', icon: UserRoundX,
     code: 'RecipientNotWhitelisted',
-    title: 'Blocked by PQ-governed allowlist',
-    detail: 'A compromised hot admin key tries to sweep vault funds to an unapproved address. Only destinations approved by ML-DSA governance can receive sweeps.',
+    title: 'Recipient blocked',
+    detail: 'The hot key can only sweep funds to an approved address. Changing the allowlist requires ML-DSA authorization.',
     receiptLabel: 'Verified Testnet contract',
     receiptUrl: proof.contractLabUrl,
   },
   {
     id: 'cap',
-    label: 'Exceed 24h cap',
+    label: 'Over daily limit', icon: Gauge,
     code: 'ExceedsDailyLimit',
-    title: 'Capped by rolling 24-hour hot limit',
-    detail: 'Even to an allowlisted treasury, Tier-1 Ed25519 withdrawals stop once daily spent crosses the configured cap (0.15 XLM in the recorded run).',
+    title: 'Withdrawal exceeds the daily limit',
+    detail: 'The recorded hot key had a 0.15 XLM limit. After a 0.1 XLM withdrawal, another 0.1 XLM would exceed it.',
     receiptLabel: 'Ed25519 sweep receipt',
     receiptUrl: transactionUrl(proof.benchmarks.find(r => r.scheme.startsWith('Ed25519'))!.txHash),
   },
   {
     id: 'lockdown',
-    label: 'Sweep in lockdown',
+    label: 'Hot key in lockdown', icon: Lock,
     code: 'QuantumLockdownActive',
-    title: 'Hot key frozen; ML-DSA recovery stays open',
-    detail: 'Triggering emergency lockdown immediately blocks all hot sweeps and quarantine refunds. Native Protocol 30 ML-DSA signatures still authorize treasury sweeps.',
+    title: 'Hot withdrawals paused',
+    detail: 'Lockdown pauses hot-key withdrawals and refunds. A valid ML-DSA signature can still authorize a treasury withdrawal.',
     receiptLabel: 'Lockdown receipt',
     receiptUrl: transactionUrl(tx.engageEmergencyLockdown.hash),
-    secondaryLabel: 'ML-DSA-65 sweep in lockdown',
+    secondaryLabel: 'ML-DSA recovery',
     secondaryUrl: transactionUrl(sample.txHash),
   },
   {
     id: 'forge',
-    label: 'Forge ML-DSA proof',
+    label: 'Altered signature', icon: KeyRound,
     code: 'Error(Crypto, InvalidInput)',
-    title: 'Rejected by native FIPS 204 host verification',
-    detail: '1-bit signature tampering, cross-action context replay, or key substitution fails on-chain Protocol 30 ML-DSA verification (or PqPublicKeyMismatch) before funds move.',
-    receiptLabel: 'ML-DSA-65 → 87 rotation',
-    receiptUrl: transactionUrl(tx.rotate65To87.hash),
-    secondaryLabel: 'ML-DSA-87 → 44 rotation',
-    secondaryUrl: transactionUrl(tx.rotate87To44.hash),
+    title: 'Signature rejected',
+    detail: 'Changing even one bit of the signature invalidates the proof. The sandbox also checks for the wrong signing context and key.',
+    receiptLabel: 'Valid ML-DSA sweep',
+    receiptUrl: transactionUrl(sample.txHash),
   },
 ] as const;
 
@@ -148,22 +148,23 @@ const history: [LucideIcon, string, {hash:string}][] = [
 export function Overview({ openSandbox, openChecks, openProofs }: {
   openSandbox: () => void; openChecks: () => void; openProofs: () => void;
 }) {
-  const [refundPick, setRefundPick] = useState<'none' | 'excess' | 'stray'>('stray');
+  const [refundPick, setRefundPick] = useState<'none' | 'excess' | 'stray'>('none');
   const [threatIdx, setThreatIdx] = useState(2);
   const threat = threatScenarios[threatIdx];
   const savings = ((1 - sample.onChainKeyBytes / sample.pkBytes) * 100).toFixed(1);
 
   return <>
-    <div className="page-head hero-head">
-      <div>
-        <span className="eyebrow">Stellar Protocol 30 · CAP-0084 + CAP-0087</span>
-        <h1>What happens when your payment server gets compromised?</h1>
-        <p>Counterlock gets the money in without memos, accounts for every stroop, and keeps treasury withdrawals under post-quantum control.</p>
+    <div className="hero-head">
+      <div className="hero-copy">
+        <span className="eyebrow">Stellar Protocol 30 <span>/</span> Marketplace payments</span>
+        <h1>What if your payment server is <em>compromised?</em></h1>
+        <p>Collect payments without memos and split payouts at checkout. If a hot key leaks, pause withdrawals and recover funds with ML-DSA.</p>
+        <div className="hero-actions">
+          <button className="btn primary" onClick={openSandbox}><Box />Launch sandbox<ArrowRight /></button>
+          <button className="btn" onClick={openChecks}><ShieldCheck />Authorization checks</button>
+        </div>
       </div>
-      <div className="hero-actions">
-        <button className="btn primary" onClick={openSandbox}><Box />Launch sandbox<ArrowRight /></button>
-        <button className="btn" onClick={openChecks}><ShieldCheck />Authorization checks</button>
-      </div>
+      <div className="policy-art"><PolicyGraphic /></div>
     </div>
 
     <div className="record-bar">
@@ -171,42 +172,37 @@ export function Overview({ openSandbox, openChecks, openProofs }: {
       <LabLink href={proof.contractLabUrl}>BellVault contract <code>{shortAddr(proof.contractId)}</code></LabLink>
     </div>
 
-    <div className="acts-grid" aria-label="Two-act product walkthrough">
-      <section className="panel block act-card">
+    <div className="acts-grid">
+      <section className="panel act-card" aria-labelledby="collect-heading">
         <div className="panel-head">
-          <span className="act-pill">Act 1 · Collect</span>
+          <span className="act-pill"><ReceiptText size={16} />01 / Collect</span>
           <span className="tag">CAP-0084</span>
         </div>
-        <h3>Which payment needs a refund?</h3>
-        <p className="act-lead">Compare two recorded Testnet invoices — one settled through checkout, one sent directly to an unregistered address.</p>
-        <div className="act-compare">
-          <div className={'mini-case' + (refundPick === 'excess' ? ' selected' : '')}>
-            <div className="mini-head"><strong>Invoice #1001</strong><span>Auto-split</span></div>
-            <p>Buyer offered <code>0.15 XLM</code> on a <code>0.1000003 XLM</code> invoice. Split <code>965,003 / 25,000 / 10,000</code> stroops.</p>
-          </div>
-          <div className={'mini-case' + (refundPick === 'stray' ? ' selected' : '')}>
-            <div className="mini-head"><strong>Unknown #9999</strong><span>Direct SAC transfer</span></div>
-            <p>External wallet sent <code>0.1 XLM</code> to an unregistered <code>W...</code> address with no memo.</p>
-          </div>
-        </div>
-        <div className="switch act-switch" role="group" aria-label="Select which payment needed a refund">
-          <button aria-pressed={refundPick === 'excess'} onClick={() => setRefundPick('excess')}>
-            0.0499997 XLM (#1001)
+        <h2 id="collect-heading">Which payment needs a refund?</h2>
+        <p className="act-lead">Choose a payment to see what left the buyer’s wallet.</p>
+        <div className="act-compare" role="group" aria-label="Select the payment that needed a refund">
+          <button className="mini-case" aria-pressed={refundPick === 'excess'} onClick={() => setRefundPick('excess')}>
+            <span className="mini-head">Invoice #1001 {refundPick === 'excess' ? <CircleCheck /> : <Circle />}</span>
+            <strong>{xlm(invoice.offered)} <small>XLM offered</small></strong>
+            <span>{fmtXlm(invoice.amount)} due at checkout</span>
           </button>
-          <button aria-pressed={refundPick === 'stray'} onClick={() => setRefundPick('stray')}>
-            0.1 XLM (#9999)
+          <button className="mini-case" aria-pressed={refundPick === 'stray'} onClick={() => setRefundPick('stray')}>
+            <span className="mini-head">Unknown #9999 {refundPick === 'stray' ? <CircleCheck /> : <Circle />}</span>
+            <strong>0.1 <small>XLM sent</small></strong>
+            <span>Direct transfer to an unknown W address</span>
           </button>
         </div>
         <div className="act-answer" aria-live="polite">
-          {refundPick === 'excess' ? <>
-            <strong className="warning">No refund needed on #1001.</strong>
-            <p><code>deposit_muxed</code> pulled only the exact <code>1,000,003</code> stroops due and split them atomically. The remaining <code>499,997</code> stroops never left the customer’s wallet.</p>
-            <div className="row">
-              <LabLink href={transactionUrl(tx.activeMuxedDepositWithSplit.hash)}>#1001 split receipt</LabLink>
-            </div>
+          {refundPick === 'none' ? <>
+            <strong className="prompt"><MousePointerClick size={17} /> Check the payment receipts</strong>
+            <p>One buyer offered more than the invoice total. The other sent funds without a matching invoice.</p>
+          </> : refundPick === 'excess' ? <>
+            <strong className="warning">#1001 needed no refund.</strong>
+            <p>Checkout split {fmtXlm(invoice.amount)} across three recipients. The extra {fmtXlm(invoice.offered - invoice.amount)} stayed with the buyer.</p>
+            <LabLink href={transactionUrl(tx.activeMuxedDepositWithSplit.hash)}>View split receipt</LabLink>
           </> : <>
-            <strong className="ok">Only #9999 required a refund.</strong>
-            <p>Direct SAC transfers cannot be blocked on receipt, so Counterlock isolated the stray <code>0.1 XLM</code> in quarantine and returned it to the original sender — leaving 0 quarantined stroops.</p>
+            <strong className="ok">Correct. Only #9999 needed a refund.</strong>
+            <p>The operator quarantined the unmatched 0.1 XLM and returned it to the original sender.</p>
             <div className="row">
               <LabLink href={transactionUrl(tx.passiveSacTransferUnknown.hash)}>Transfer</LabLink>
               <LabLink href={transactionUrl(tx.quarantineUnknown.hash)}>Quarantine</LabLink>
@@ -214,40 +210,34 @@ export function Overview({ openSandbox, openChecks, openProofs }: {
             </div>
           </>}
         </div>
-        <button className="text-link act-cta" onClick={openProofs}>Explore all 19 receipts <ArrowRight /></button>
+        <a className="text-link act-cta" href="#receipts">Explore all 19 receipts <ArrowRight /></a>
       </section>
 
-      <section className="panel block act-card">
+      <section className="panel act-card guard" aria-labelledby="protect-heading">
         <div className="panel-head">
-          <span className="act-pill">Act 2 · Protect</span>
+          <span className="act-pill"><Shield size={16} />02 / Protect</span>
           <span className="tag">CAP-0087</span>
         </div>
-        <h3>What if the hot key is compromised?</h3>
-        <p className="act-lead">Collecting customer funds into one contract concentrates treasury risk. Pick an attack to inspect the on-chain guard.</p>
-        <div className="scenario-grid" role="group" aria-label="Choose a hot-key threat scenario">
-          {threatScenarios.map((item, idx) => (
-            <button
-              key={item.id}
-              className={'scenario-btn' + (idx === threatIdx ? ' active' : '')}
-              aria-pressed={idx === threatIdx}
-              onClick={() => setThreatIdx(idx)}
-            >
-              <span>{item.label}</span>
-              <code>{item.code}</code>
-            </button>
+        <h2 id="protect-heading">What can a stolen hot key do?</h2>
+        <p className="act-lead">Pick a scenario to preview the expected contract response.</p>
+        <div className="scenario-grid" role="group" aria-label="Choose an authorization scenario">
+          {threatScenarios.map(({ id, label, icon: Icon }, idx) => (
+            <button key={id} className="scenario-btn" aria-pressed={idx === threatIdx}
+              onClick={() => setThreatIdx(idx)}><Icon size={17} />{label}</button>
           ))}
         </div>
         <div className="act-answer" aria-live="polite">
           <strong className="sim-accent">{threat.title}</strong>
+          <code>{threat.code}</code>
           <p>{threat.detail}</p>
           <div className="row">
             <LabLink href={threat.receiptUrl}>{threat.receiptLabel}</LabLink>
-            {'secondaryUrl' in threat && threat.secondaryUrl && (
+            {'secondaryUrl' in threat && (
               <LabLink href={threat.secondaryUrl}>{threat.secondaryLabel}</LabLink>
             )}
           </div>
         </div>
-        <button className="text-link act-cta" onClick={openChecks}>Run 6 live authorization checks <ArrowRight /></button>
+        <button className="text-link act-cta" onClick={openChecks}>Open 6 sandbox checks <ArrowRight /></button>
       </section>
     </div>
 
@@ -269,7 +259,7 @@ export function Overview({ openSandbox, openChecks, openProofs }: {
       </section>
       <section className="panel history">
         <div className="panel-head"><h2><History />Recent confirmed receipts</h2>
-          <button className="text-link" onClick={openProofs}>All 19 receipts <ArrowRight /></button>
+          <a className="text-link" href="#receipts">All 19 receipts <ArrowRight /></a>
         </div>
         {history.map(([Icon, name, receipt]) =>
           <a key={name} className="history-row" href={transactionUrl(receipt.hash)} target="_blank" rel="noreferrer">

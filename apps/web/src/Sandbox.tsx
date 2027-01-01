@@ -130,6 +130,10 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
   const [sweepXlm, setSweepXlm] = useState('0.1');
   const [routes, setRoutes] = useState<bigint[]>([]);
   const [splitUrl, setSplitUrl] = useState('');
+  // Track confirmed operations in this session. Quarantine also changes the
+  // vault total, and rotation or unlocking also advances the PQ nonce.
+  const [invoiceCredited, setInvoiceCredited] = useState(false);
+  const [lockdownSweep, setLockdownSweep] = useState(false);
   const [nextScheme, setNextScheme] = useState<PqScheme>('MlDsa87');
   const [action, setAction] = useState<'split' | 'deposit' | 'treasury'>(() =>
     focusChecks ? 'treasury' : 'split',
@@ -137,12 +141,16 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
   const [checkResults, setCheckResults] = useState<Partial<Record<AuthCheckId, CheckOutcomeView>>>({});
 
   useEffect(() => {
-    if (focusChecks) {
-      setAction('treasury');
-      window.setTimeout(() => {
-        document.getElementById('auth-checks')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
+    if (!focusChecks) return;
+    setAction('treasury');
+    if (!session) {
+      window.scrollTo(0, 0);
+      return;
     }
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('auth-checks')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [focusChecks, session]);
 
   const cap = parseXlm(dailyCapXlm, true);
@@ -346,6 +354,7 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
           amount: dep.amount,
           txRef: dep.txRef,
         });
+        if (dep.muxedId === defaultDepositId && rec.retval === false) setInvoiceCredited(true);
         newlyReconciled++;
         pushLog(
           'confirmed',
@@ -443,6 +452,7 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
         amount,
         proof,
       });
+      if (config.quantumLockdown && currentMuxedId === defaultDepositId) setLockdownSweep(true);
       pushLog(
         'confirmed',
         `${schemeLabel(session.pqKey.scheme)} sweep (${fmtXlm(amount)})`,
@@ -617,8 +627,8 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
   const latest = logs[0];
   const locked = Boolean(config?.quantumLockdown);
   const step1Done = Boolean(splitUrl);
-  const step2Done = Boolean(snapshot && snapshot.actualSacBalance > 0n && snapshot.totalAccounted > 0n);
-  const step3Done = Boolean(config && config.pqNonce > 0n);
+  const step2Done = invoiceCredited;
+  const step3Done = lockdownSweep;
 
   return <>
     <div className="page-head">
@@ -634,7 +644,9 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
     {!session && <div className="grid setup">
       <section className="panel block">
         <h2><Box />Launch live vault</h2>
-        <p>Start immediately with a live #1001 three-way split checkout, or deploy an empty vault to walk each step manually.</p>
+        <p>{focusChecks
+          ? 'Launch a vault to test authorization. Run five simulations before lockdown, then engage lockdown to try the sixth. No deposit is required.'
+          : 'Start with a live three-way split for invoice #1001, or deploy an empty vault to try each step manually.'}</p>
         <fieldset disabled={!!busy}>
           <div className="field-block">
             <span className="field-label">Post-quantum treasury scheme</span>
@@ -697,7 +709,7 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
           <span className="step-num">{step2Done ? <Check size={14} /> : '2'}</span>
           <div>
             <strong>Fund &amp; Reconcile (#1002)</strong>
-            <span>{step2Done ? fmtXlm(snapshot.totalAccounted) + ' ready in vault' : 'Load vault balance for sweeps'}</span>
+            <span>{step2Done ? 'Invoice #1002 credited' : 'Load vault balance for sweeps'}</span>
           </div>
         </button>
         <button
@@ -707,7 +719,7 @@ export default function Sandbox({ focusChecks = false }: { focusChecks?: boolean
           <span className="step-num">{step3Done ? <Check size={14} /> : '3'}</span>
           <div>
             <strong>Lock &amp; Recover (ML-DSA)</strong>
-            <span>{step3Done ? `ML-DSA confirmed (nonce ${String(config.pqNonce)})` : 'Run auth checks, lock & sweep'}</span>
+            <span>{step3Done ? 'ML-DSA sweep in lockdown confirmed' : 'Run auth checks, lock & sweep'}</span>
           </div>
         </button>
       </section>

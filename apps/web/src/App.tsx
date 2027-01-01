@@ -10,8 +10,11 @@ const tabs = { Overview: LayoutGrid, Sandbox: Box, Benchmarks: ChartNoAxesColumn
 const names = Object.keys(tabs) as (keyof typeof tabs)[];
 type PageName = keyof typeof tabs;
 
-function parseRoute(hash: string): { page: PageName; focusChecks: boolean } {
+function parseRoute(hash: string): { page: PageName; focusChecks: boolean; report?: boolean } {
   const normalized = hash.toLowerCase();
+  if (normalized === '#receipts') {
+    return { page: 'Benchmarks', focusChecks: false, report: true };
+  }
   if (normalized === '#sandbox-checks') {
     return { page: 'Sandbox', focusChecks: true };
   }
@@ -27,13 +30,19 @@ export default function App() {
       const next = parseRoute(location.hash);
       setRoute(next);
       if (next.page === 'Sandbox') setVisited(true);
-      if (!next.focusChecks) window.scrollTo(0, 0);
+      if (!next.focusChecks && !next.report) window.scrollTo(0, 0);
     }
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
 
   const { page, focusChecks } = route;
+  useEffect(() => {
+    if (route.report) {
+      document.getElementById('settlement-heading')?.focus({ preventScroll: true });
+      document.getElementById('receipts')?.scrollIntoView({ block: 'start' });
+    }
+  }, [route.report]);
   return <>
     <header><div className="wrap topbar">
       <a className="brand" href="#overview"><BrandMark />Counterlock</a>
